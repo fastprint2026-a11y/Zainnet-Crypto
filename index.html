@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>?? Analisa Market Crypto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white">
+  <div class="p-6 text-center">
+    <h1 class="text-2xl font-bold">?? Analisa Market Crypto</h1>
+    <h2 class="text-green-400 font-bold">CREATE BY ZAIN.NET</h2>
+    <p>WA 085231176586</p>
+    <p class="mt-2">?? Data diperbarui otomatis setiap 5 menit</p>
+    <button id="refreshBtn" class="mt-4 px-4 py-2 bg-blue-600 rounded">Refresh</button>
+  </div>
+
+  <div class="overflow-x-auto p-4">
+    <table class="w-full text-sm text-left border border-gray-700">
+      <thead class="bg-gray-800">
+        <tr>
+          <th class="px-4 py-2">Pair</th>
+          <th class="px-4 py-2">Volume</th>
+          <th class="px-4 py-2">Sinyal Akhir</th>
+          <th class="px-4 py-2">Detail</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center">
+    <div class="bg-gray-800 p-6 rounded-lg w-3/4 max-h-[80vh] overflow-y-auto">
+      <button onclick="closeModal()" class="text-red-400 float-right">Tutup ?</button>
+      <h2 id="modalTitle" class="text-xl font-bold mb-4"></h2>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:4000/screener"; // ganti dengan URL backend online
+    const tableBody = document.getElementById("tableBody");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalContent = document.getElementById("modalContent");
+
+    async function fetchData() {
+      tableBody.innerHTML = "<tr><td colspan='4' class='text-center'>Loading...</td></tr>";
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        tableBody.innerHTML = "";
+        data.forEach((coin, idx) => {
+          const row = `<tr class="border-b border-gray-700">
+            <td class="px-4 py-2">${coin.symbol}</td>
+            <td class="px-4 py-2">${parseFloat(coin.volume).toFixed(2)}</td>
+            <td class="px-4 py-2">${coin.finalSignal}</td>
+            <td class="px-4 py-2"><button onclick="showDetail(${idx})" class="bg-blue-500 px-2 py-1 rounded">Detail</button></td>
+          </tr>`;
+          tableBody.insertAdjacentHTML("beforeend", row);
+        });
+
+        window.coins = data; // simpan untuk modal
+      } catch (err) {
+        tableBody.innerHTML = "<tr><td colspan='4' class='text-center text-red-400'>Gagal ambil data</td></tr>";
+        console.error(err);
+      }
+    }
+
+    function showDetail(idx) {
+      const coin = window.coins[idx];
+      modalTitle.innerText = `Detail Analisa: ${coin.symbol}`;
+      let html = "";
+      for (const [tf, a] of Object.entries(coin.analysis)) {
+        html += `<div class="border border-gray-600 p-3 rounded mb-3">
+          <h3 class="font-bold">${tf}</h3>
+          <p>Harga: ${a.harga}</p>
+          <p>MA50: ${a.ma50} | MA200: ${a.ma200}</p>
+          <p>Fibo 0.236: ${a.fib.fib236} | 0.618: ${a.fib.fib618}</p>
+          <p>Sinyal: ${a.signal}</p>
+          <p>Stop Loss: ${a.moneyManagement.stopLoss} | Take Profit: ${a.moneyManagement.takeProfit} (RR 1:3)</p>
+          <p>Confidence: ${a.confidence}/10</p>
+          <p>Alasan:</p>
+          <ul class="list-disc ml-6">${a.reasons.map(r => `<li>${r}</li>`).join("")}</ul>
+        </div>`;
+      }
+      modalContent.innerHTML = html;
+      modal.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      modal.classList.add("hidden");
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", fetchData);
+    fetchData();
+    setInterval(fetchData, 300000); // auto refresh tiap 5 menit
+  </script>
+</body>
+</html>
